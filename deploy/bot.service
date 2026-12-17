@@ -1,0 +1,33 @@
+# A World-wide WAD bot. Install as /etc/systemd/system/echo-bot.service, then:
+#
+#   systemctl daemon-reload
+#   systemctl enable --now echo-bot
+#
+# It reads one key from /etc/wwwad/echo-bot.env: WWWAD_BOT_KEY, which the site's owner listed
+# for it. See docs/RUNNING.md.
+
+[Unit]
+Description=World-wide WAD bot: Echo
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=wwwad
+Group=wwwad
+WorkingDirectory=/opt/echo-bot
+EnvironmentFile=/etc/wwwad/echo-bot.env
+# Put the site's address and the bot's own spot here. If the bot runs on the machine that serves
+# the site, it can talk to the site's server directly: ws://127.0.0.1:<port>/ws.
+ExecStart=/usr/bin/node bot.cjs --url wss://courtyard.example.org/ws --at 5,1.5,-8 --yaw 180
+# It keeps trying by itself while the site is away; this is for if it stops.
+Restart=always
+RestartSec=5
+
+# It needs to read its own files and nothing else.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

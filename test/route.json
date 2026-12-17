@@ -1,0 +1,10 @@
+{
+  "about": "A short route for the tests, in the example place that wwwad-core's test server uses: a triangle, walked fast, with one stop.",
+  "y": 0,
+  "speed": 4,
+  "points": [
+    { "at": [2, 50], "stop": 1.5, "look": [2, 45] },
+    { "at": [6, 50] },
+    { "at": [6, 54] }
+  ]
+}

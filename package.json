@@ -1,0 +1,13 @@
+{
+  "name": "wwwad-bot-template",
+  "private": true,
+  "description": "A World-wide WAD bot to start your own from: it stands at a spot, or walks a fixed round, and repeats what is said to it.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --check bot.cjs && node --test test/bot.test.cjs",
+    "talk": "node tools/talk.cjs"
+  },
+  "dependencies": {
+    "wwwad-core": "github:gpjt/wwwad-core#14d0dd382a5499e18c4fb0080207c9712ee4276c8ba045b3710d701fce28559e"
+  }
+}

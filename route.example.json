@@ -1,0 +1,11 @@
+{
+  "about": "An example round, for the courtyard of gpjt/wwwad-site-template: across the middle of the yard and back, stopping twice to look at where visitors arrive. Copy it and put in your own site's numbers (docs/PLACING.md).",
+  "y": 0,
+  "speed": 1.2,
+  "points": [
+    { "at": [-4, 2], "stop": 8, "look": [0, 6] },
+    { "at": [4, 2], "stop": 8, "look": [0, 6] },
+    { "at": [4, -1] },
+    { "at": [-4, -1] }
+  ]
+}
