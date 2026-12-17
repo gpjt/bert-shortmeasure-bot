@@ -1,9 +1,23 @@
 # Notes for the maintainer of gpjt/wwwad-bot-template
 
-We started [Bert Shortmeasure](https://github.com/gpjt/bert-shortmeasure-bot)
-from the template at [our initial commit](https://github.com/gpjt/bert-shortmeasure-bot/tree/797321af266c5cfd5770275644e79dea18f84410d6f7ab0bdc6c7b945454368a).
-Bert is a tavern landlord with short conversations powered by an
-LLM. This is a working record for handover at the end of the project.
+We took [the unmodified template](https://github.com/gpjt/bert-shortmeasure-bot/tree/797321af266c5cfd5770275644e79dea18f84410d6f7ab0bdc6c7b945454368a)
+through to a [working deployment](https://github.com/gpjt/bert-shortmeasure-bot/tree/32ca8fd0a9f7099bb86f3af783f525066a32646c099dc9653ae584c48208eee2)
+on 17 December 2026. Bert Shortmeasure serves customers at The Alchemist's
+Arms in [Tallowwick](https://tallowwick.gpjt.dev/). He uses a language
+model and an ordinary visitor avatar. The scene needed no code changes.
+
+## Suggested priorities
+
+1. **Protect credentials and chat.** In `docs/RUNNING.md`, extract only
+   the bot key and preserve existing registrations. In `bot.cjs`, keep
+   exception text from external services out of the log.
+2. **Make the scene boundary explicit.** Put the rule about third-party
+   bots in both `README.md` and `AGENTS.md`. This was the main design
+   assumption we needed the owner to clarify.
+3. **Show how to handle slow replies.** Pass the connection ID to
+   `answer.cjs`, check for departures before speaking and explain where
+   to limit concurrent requests. Keep the starter bot simple. The paid
+   model and systemd examples below can be optional reading.
 
 ## Baseline
 
@@ -67,7 +81,7 @@ the tests we ran as Bert took shape.
   include submitted text in errors. Use a short error category and test
   with an exception containing a fake visitor message.
 
-## First terminal audition
+## Tests and terminal tools
 
 The local server tests now exercise a customer leaving while a fake
 model is thinking. We held a reply open, waited for the leave event,
@@ -81,6 +95,15 @@ seconds apart need longer than that. Consider waiting for pending
 replies to drain, with a timeout. We kept the local-server tool and
 added a separate serial terminal audition to inspect longer exchanges.
 
+All 29 tests passed on the version deployed. Examples worth adapting
+include [a visitor leaving during a reply](https://github.com/gpjt/bert-shortmeasure-bot/blob/32ca8fd0a9f7099bb86f3af783f525066a32646c099dc9653ae584c48208eee2/test/bot.test.cjs),
+[independent conversations for visitors with the same name](https://github.com/gpjt/bert-shortmeasure-bot/blob/32ca8fd0a9f7099bb86f3af783f525066a32646c099dc9653ae584c48208eee2/test/answer.test.cjs)
+and [a daily limit that survives a restart](https://github.com/gpjt/bert-shortmeasure-bot/blob/32ca8fd0a9f7099bb86f3af783f525066a32646c099dc9653ae584c48208eee2/test/openai.test.cjs).
+The tests use a real local WWWAD server for the connection and a fake
+transport for model calls. They require no paid credentials.
+
+## Placement and character trials
+
 A stand-in rendered in Tallowwick confirmed the value of the visual
 placement check. A beer pump hid the first candidate's face. The
 template's advice to look from the customer's position is worth keeping.
@@ -90,10 +113,10 @@ his hidden job. For the template's section on using models, suggest
 testing a mundane opening conversation as well as deliberate probes.
 Keep any facts a character must conceal out of the standing prompt.
 
-The owner's second audition exposed the opposite problem. By inspection,
-none of the questions about his military service could trigger a hint.
-We now use a fake model, clock and random source to exercise both sides
-of each probability threshold. A short example of testing a conversation
+The owner's second audition exposed the opposite problem. Reading the
+code showed that none of the military questions in that exchange could
+trigger a hint. We now use a fake model, clock and random source to
+exercise both sides of each probability threshold. A short example of testing a conversation
 across several turns would help authors of stateful bots.
 
 ## Local test across two machines
@@ -137,4 +160,21 @@ Distinguish enabling a first list (one server restart) from appending a
 bot to an existing list (automatic reload). In a temporary directory
 we tested retaining existing entries including a final line without a
 newline, rejecting duplicate registration and protecting private files.
-The actual service installation is still to come.
+
+## Production verification
+
+The owner followed the [production guide](https://github.com/gpjt/bert-shortmeasure-bot/blob/32ca8fd0a9f7099bb86f3af783f525066a32646c099dc9653ae584c48208eee2/docs/RUNNING.md#production-on-virtua)
+and installed commit `32ca8fd` on the same host as Tallowwick.
+The unit passed `systemd-analyze verify`. After the owner registered Bert
+and enabled the site's first list, one restart brought Tallowwick back
+up. No scene changes were needed. The owner enabled and started Bert,
+then waited two seconds before checking the journal. It confirmed OpenAI
+mode and a successful join at the bar. Allow time for the connection
+when checking the journal. An active process alone doesn't prove the
+site admitted the bot.
+
+The owner reported that the live pub trial went well. The production
+tally showed two model attempts and the journal showed no errors.
+That confirmed the [service](https://github.com/gpjt/bert-shortmeasure-bot/blob/32ca8fd0a9f7099bb86f3af783f525066a32646c099dc9653ae584c48208eee2/deploy/bert.service) could write its tally.
+We tested the daily cutoff and restart behaviour separately with a
+fake model, without spending the live allowance.

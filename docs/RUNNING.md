@@ -213,6 +213,7 @@ Expect `active`, `OpenAI replies enabled.` and
 sudo install -m 0644 /opt/bert-shortmeasure-bot/deploy/bert.service /etc/systemd/system/bert.service &&
 sudo systemctl daemon-reload &&
 sudo systemctl enable --now bert &&
+sleep 2 &&
 systemctl is-active bert &&
 sudo journalctl -u bert -n 10 --no-pager
 ```
