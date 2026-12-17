@@ -1,97 +1,114 @@
-# A World-wide WAD bot to start from
+# Bert Shortmeasure
 
-[World-wide WAD](https://github.com/gpjt/world-wide-wad) is a
-cheap-and-cheerful metaverse: you do not need to be a big company to
-build a world of your own. Each world is an ordinary web page that draws its
-own 3D place, where visitors see each other and chat. A bot is a
-program that is present in one of those places as a person is: it has a
-name, stands or walks somewhere, and hears and says things. Everyone
-sees it marked **BOT**.
+Bertram Shortmeasure keeps The Alchemist’s Arms in [Tallowwick](https://tallowwick.gpjt.dev/).
+Ask him what happened at the ford. When he says nothing crossed the
+bridge, try asking “Nothing?”
 
-This repository is a working bot to make your own from. It stands at a
-spot, or walks a fixed round, and repeats what is said to it: say
-"hello" beside it and it says "Ada: hello". It is deliberately plain.
-What it answers is one small file, `answer.cjs`, and that is the place
-to start changing it.
+See [Running Bert](docs/RUNNING.md) for a local pub trial and
+[production setup](docs/RUNNING.md#production-on-virtua) for systemd.
 
-You will almost certainly build with a coding agent. `AGENTS.md` is
-written for it, whichever one you use.
+## Try him in the terminal
 
-## Starting
+Use Node 22 or later. The full tests also use [uv](https://docs.astral.sh/uv/)
+for a temporary WWWAD server.
 
-On GitHub, press "Use this template" to make a repository of your own,
-and clone it. You need Node 22 or later, and
-[`uv`](https://docs.astral.sh/uv/), which runs the server that the
-tests and `npm run talk` start on your machine (it fetches Python by
-itself).
-
-```
-npm install
+```sh
+npm ci
 npm test
 npm run talk
 ```
 
-`npm run talk` needs nothing set up: no site, no key, no sign-in. It
-puts the bot in a place on your own machine and stands you beside it.
-Type a line and the bot answers. Ctrl-C stops it.
+This rehearsal uses a small set of handwritten lines. No credentials,
+network connection or paid requests are needed to talk. Type one line
+at a time. Use `/new` to change customers and `/quit` to close the pub.
 
-## Making it yours
+Try a wet coat, the difference between the two beers, a toast to the
+newlyweds, “Are you a real person?” and a request for a Python factorial
+function. The live audition below adds free conversation and occasional
+slips. See [the design brief](docs/DESIGN.md) for what to listen for.
 
-1. **Change what it says**, in `answer.cjs`. Try it with `npm run
-   talk`, and keep `npm test` passing: change the tests of what it
-   answers along with the answers.
-2. **Choose a site and a spot**: `docs/PLACING.md`. The examples here
-   are for the courtyard of
-   [`gpjt/wwwad-site-template`](https://github.com/gpjt/wwwad-site-template),
-   so that you can try the bot in a site of your own first.
-3. **Get it let in and run it**: `docs/RUNNING.md`. A bot joins a site
-   only if the site's owner has listed it, by name, with a key.
-4. **Rename things.** "Echo" appears in `package.json`,
-   `deploy/bot.service`, `docs/RUNNING.md` and the tests. The name
-   visitors see is not in this repository at all: the site's owner
-   chooses it.
+## Live terminal audition
 
-## Giving it a mind
+This explicitly sends your lines and recent exchanges to OpenAI and
+costs money. Keep personal information out of the conversation. Use a
+dedicated project key. Store it separately from the site's bot key.
+Never put the key in chat, in Git or on the command line.
 
-`answer.cjs` may return a promise, so an answer can come from anywhere:
-a language model, a database, a game. Nothing else needs to change.
-[`gpjt/ivo-bot`](https://github.com/gpjt/ivo-bot) is a bot built this
-way, a noodle cook who answers with a language model; read it for how
-it keeps its key, limits what it spends, and says what it is.
+In Bash, run this block by itself and paste the key at the hidden prompt.
 
-If a model answers, three things matter more than they did:
+```bash
+read -r -s -p 'OpenAI API key: ' BERT_KEY && printf '\n'
+```
 
-- People should be able to find out that they are talking to one. This
-  is a strong recommendation, and less obvious than it sounds: a site
-  need not draw the BOT mark as plainly as the ones built so far do,
-  and a model will happily play a person. Keep the rule in `answer.cjs`
-  that says so when asked.
-- What visitors type now leaves your machine. Say so somewhere they can
-  read it, and send no more than the answer needs.
-- What they type is written by strangers. Treat it as untrusted in
-  whatever you pass it to.
+Then save the key in a private file. The command refuses to overwrite
+an existing file.
 
-## What is here
+```bash
+(umask 077; set -C; test -n "$BERT_KEY" && mkdir -p "$HOME/.config/wwwad" && printf 'OPENAI_API_KEY=%s\n' "$BERT_KEY" > "$HOME/.config/wwwad/bert-openai.env")
+unset BERT_KEY
+```
 
-- `bot.cjs` the bot: its settings, who it takes to be speaking to it,
-  how it joins, walks and talks. The comment at the top lists the
-  settings.
-- `answer.cjs` what it says back.
-- `lib/route.cjs` walking a fixed round. No network and no clock.
-- `route.example.json` an example round, in the template site's
-  courtyard.
-- `tools/talk.cjs` talk to it from the terminal (`npm run talk`).
-- `tools/legs.cjs` check a round against a site's real walls
-  (`docs/PLACING.md`).
-- `test/` its tests, which run it beside people on a real server.
-- `deploy/`, `docs/RUNNING.md` running it for real.
-- `AGENTS.md` for your coding agent. `CLAUDE.md` only points to it.
+Start the live audition.
 
-The bot talks to a site through
-[`wwwad-core`](https://github.com/gpjt/wwwad-core), pinned to a commit
-in `package.json`. Its `docs/BOTS.md` says what a bot is to a site, and
-`docs/PROTOCOL.md` what passes between them.
+```sh
+npm run talk:live
+```
 
-## Licence
+Wait at least five seconds between turns. If a complete model reply
+fails a check, the private audition prints the reason and the quoted
+draft before Bert's fallback. The draft may contain spoilers. Only
+the line marked Bert goes into his conversation history. Site logs
+never include rejected drafts or matched phrases.
 
-Apache 2.0: see `LICENSE`.
+Automated tests use a fake transport. Audition changes to the voice
+separately.
+
+## What runs where
+
+- `answer.cjs` keeps up to six exchanges per connection for ten idle
+  minutes. Only the customer's cleaned words and Bert's replies go into
+  that conversation. Leaving the room or disconnecting clears memory.
+  A typed name within a message is still part of the message.
+- `lib/character.cjs` holds the standing voice, possible clues, local
+  answers and reply checks. These are practical defences. Novel requests
+  can still fool a model. Test evasions as well as ordinary orders.
+- `lib/openai.cjs` uses the Responses API with storage disabled, no
+  tools, no retries, reasoning off and an eight-second timeout. The
+  bot accepts 280 characters in and one complete line up to 200 out.
+  It permits one call at a time, two seconds between calls overall and
+  five per customer. Site speech is spaced at least 2.2 seconds apart.
+- `bot.cjs` joins WWWAD with scripted answers by default. In
+  [OpenAI mode](docs/RUNNING.md#local-tallowwick-trial-with-bert),
+  messages within three metres of Bert and those addressed to Bert,
+  Bertram or Shortmeasure across the taproom can go to OpenAI with
+  the speaker's recent exchanges. Chat is public. Bert explains his
+  use of AI when asked.
+
+For a separate local check of the WWWAD connection with a disposable
+server and a guest standing beside Bert, use the command below. This
+uses the template's test street and bypasses the taproom boundary.
+
+```sh
+npm run talk:site
+```
+
+## How the allowance works
+
+At the [GPT-6 Luna rates](https://developers.openai.com/api/docs/models/gpt-6-luna)
+checked on 17 December 2026, input and output cost US$0.10 and US$0.50
+per million tokens respectively. The request body is capped at 6,000
+UTF-8 bytes including instructions and history. Allowing 8,192 input
+tokens including formatting and 80 output tokens gives an estimated
+upper cost of $0.00086 per request.
+
+Bert reserves $0.001 per attempt against a $0.50 daily allowance.
+The hard limit is **500 attempts per UTC day per state directory**.
+Failures count. A one-byte tally per attempt lives under
+`~/.local/state/bert-shortmeasure/` locally. The production service
+uses systemd's `STATE_DIRECTORY` at `/var/lib/bert-shortmeasure/`.
+Neither tally contains chat or visitor data.
+The tally is flushed before sending. If it cannot be saved, Bert falls
+back to local lines. Keep this directory across restarts. Different
+machines or OS users have separate allowances. Recheck the estimate if
+prices, model, tools or prompt limits change. This limits Bert's calls
+and cannot cap other uses of the same OpenAI account.

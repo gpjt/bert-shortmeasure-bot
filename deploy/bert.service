@@ -1,0 +1,26 @@
+# Install as /etc/systemd/system/bert.service. See docs/RUNNING.md.
+[Unit]
+Description=World-wide WAD bot: Bert Shortmeasure, landlord of The Alchemist's Arms
+After=network-online.target tallowwick.service
+Wants=network-online.target
+
+[Service]
+User=wwwad
+Group=wwwad
+WorkingDirectory=/opt/bert-shortmeasure-bot
+EnvironmentFile=/etc/wwwad/bert.env
+EnvironmentFile=/etc/wwwad/bert-openai.env
+# Pass the writable, persistent allowance directory to Bert as STATE_DIRECTORY.
+StateDirectory=bert-shortmeasure
+StateDirectoryMode=0700
+ExecStart=/usr/bin/node bot.cjs --url ws://127.0.0.1:8769/ws --at 7.62,0,-14.5 --yaw 180 --replies openai
+Restart=always
+RestartSec=5
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

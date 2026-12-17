@@ -1,231 +1,256 @@
 # Running the bot
 
-Four ways, from the least to set up to the most:
+## Local Tallowwick trial with Bert
 
-1. `npm run talk`: in a terminal, with nothing set up. See `README.md`.
-2. In a site of your own, on your own machine, to see it.
-3. In a site on the web, from a terminal.
-4. In a site on the web, left running: as a service on a machine of
-   your own, or on PythonAnywhere (a paid account).
+The browser check on Vivian used Tallowwick's built page, a disposable
+server and simulated sign-in. Bert appeared behind the bar, marked BOT,
+and replied to a beer order. Site mode defaults to scripted replies. The
+workstation trial below uses the owner's development Google sign-in.
+The owner confirmed that they could see Bert and order a beer in the
+workstation trial. The owner then confirmed the OpenAI trial worked.
 
-Status: written on 16 December 2026. Ways 1 and 2 were run that day,
-with the template site. Ways 3 and 4 are the same commands that run
-two other bots (`gpjt/ivo-bot`, `gpjt/flavio-bot`) on their owner's
-machine, under different names; as written here they have not been
-run. **Nothing in the PythonAnywhere section has been run.**
+On the workstation, generate a fresh development bot key. This refuses
+to replace an existing file. Keep the key separate from the OpenAI key.
 
-## The key
-
-A site lets a bot in by a key: a long random string that the bot sends
-when it connects. The site's owner lists the bot in a file, as a name
-and the key (`node_modules/wwwad-core/docs/BOTS.md`). The name there is
-the one everybody sees.
-
-**The key is a secret.** It never goes in the repository, on a command
-line, or in a conversation with a coding agent. The bot reads it from
-the environment, as `WWWAD_BOT_KEY`, and the commands below keep it in
-a file that only you can read and never show it.
-
-Make one, straight into its file:
-
-```
-mkdir -p ~/.config/wwwad
-echo "WWWAD_BOT_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))")" > ~/.config/wwwad/echo-bot.env
-chmod 600 ~/.config/wwwad/echo-bot.env
+```bash
+mkdir -p "$HOME/.config/wwwad" &&
+node -e 'const key = require("node:crypto").randomBytes(32).toString("base64url");
+require("node:fs").writeFileSync(process.argv[1], "WWWAD_BOT_KEY=" + key + "\n", {flag:"wx", mode:0o600});
+console.log("Bert local key created")' "$HOME/.config/wwwad/bert-local.env"
 ```
 
-## 2. In a site of your own, on your own machine
+On the workstation, make a private bot list just for this trial.
+It registers Bert Shortmeasure and leaves any existing lists alone.
+Expect `Bert local bot list created`.
 
-This needs a site you can run locally: a clone of
-[`gpjt/wwwad-site-template`](https://github.com/gpjt/wwwad-site-template),
-or your own site made from it, set up as its README says.
-
-Make the site's list of bots from the key, without showing it:
-
-```
-sed 's/^WWWAD_BOT_KEY=/Echo: /' ~/.config/wwwad/echo-bot.env > ~/.config/wwwad/bots.txt
-chmod 600 ~/.config/wwwad/bots.txt
-```
-
-In the site's folder, run the site with that list:
-
-```
-WWWAD_ALLOWED_BOTS=$HOME/.config/wwwad/bots.txt npm run serve
+```bash
+node -e 'const fs = require("node:fs");
+const dir = process.argv[1];
+const key = fs.readFileSync(dir + "/bert-local.env", "utf8").match(/^WWWAD_BOT_KEY=([A-Za-z0-9_-]{43})$/m);
+if (!key) throw Error("Missing or invalid local bot key");
+fs.writeFileSync(dir + "/bert-local-bots.txt", "Bert Shortmeasure: " + key[1] + "\n", {flag:"wx", mode:0o600});
+console.log("Bert local bot list created")' "$HOME/.config/wwwad"
 ```
 
-In another terminal, in the bot's folder, run the bot:
+Stop any running workstation preview on port 8780 with Ctrl-C. From
+the workstation's Tallowwick checkout, start the site with the trial
+list for this run. Only Bert is registered for this instance.
 
-```
-node --env-file=$HOME/.config/wwwad/echo-bot.env bot.cjs --url ws://localhost:8780/ws --at 5,1.5,-8 --yaw 180
-```
-
-It should print `Echo is standing at 5, 1.5, -8`. Open
-`http://localhost:8780/`: the bot is on the terrace, to the right of
-the steps, marked BOT. For the walking bot, stop it with Ctrl-C and
-run:
-
-```
-node --env-file=$HOME/.config/wwwad/echo-bot.env bot.cjs --url ws://localhost:8780/ws --route route.example.json
+```bash
+WWWAD_ALLOWED_BOTS="$HOME/.config/wwwad/bert-local-bots.txt" npm run serve -- --host 0.0.0.0
 ```
 
-Without sign-in set up on the site you are a watcher: you see the bot
-(as "Denizen" and a number, since watchers are not told names) but
-cannot speak to it. To talk to it there, set up sign-in for
-development as the site's README says. To try what it says without
-that, use `npm run talk`.
+This listens on all interfaces. Use the direct connection only on a
+trusted development network because the bot sends its local key over
+unencrypted WebSocket. The default loopback listener needs a tunnel
+for a bot on another machine.
 
-If it prints `connected, but the server does not know this bot`, the
-site was not started with the list, or the list's key is not the bot's.
+Leave that terminal running. Open [the local site](http://127.0.0.1:8780/)
+and check that you can join and see the Chat button using your existing
+development sign-in. Bert will appear only once his process connects.
 
-## 3. In a site on the web, from a terminal
+In a second terminal on the workstation, send just the development
+bot key file to Vivian over SSH. Use Vivian's SSH address in place of
+the example host. The remote shell creates the file privately and
+refuses to overwrite it. Expect `Bert local key installed on Vivian`.
 
-The site's owner must list the bot first. If that is you, add the line
-to the site's list of bots on its machine (the site's deploy guide has
-a "Bots" section). If it is someone else, ask them: say what the bot
-does and where you would like it to stand. They choose its name. Then
-either they make a key and send it to you, or you send them yours.
-Either way it travels once, privately, between the two of you: not in
-an issue, not in a repository, and not through a coding agent.
-
-To see your key so that you can send it, in your own terminal:
-
-```
-cat ~/.config/wwwad/echo-bot.env
+```bash
+ssh -T giles@vivian 'umask 077; set -C; mkdir -p "$HOME/.config/wwwad" &&
+  cat > "$HOME/.config/wwwad/bert-local.env" &&
+  echo "Bert local key installed on Vivian"' < "$HOME/.config/wwwad/bert-local.env"
 ```
 
-If they send you one, put it in that file in place of yours, as
-`WWWAD_BOT_KEY=<the key>` on one line, with an editor.
+From Bert's checkout on Vivian, start the bot as a transient user
+service. Replace `workstation` with the development machine's LAN
+hostname. This trial uses scripted replies and only the local bot key.
 
-Then run the bot with the site's address: its page's address with
-`wss://` in place of `https://`, and `/ws` on the end.
-
-```
-node --env-file=$HOME/.config/wwwad/echo-bot.env bot.cjs --url wss://courtyard.example.org/ws --at 5,1.5,-8 --yaw 180
-```
-
-It runs until you stop it or close the terminal. If the site goes away
-it keeps trying, and joins again when the site is back.
-
-## 4a. Left running: a service on a machine of your own
-
-On a Linux machine with systemd and Node 22 or later, as the site
-template's `docs/DEPLOY.md` sets one up. The bot need not be on the
-site's machine: anywhere that can reach the site will do.
-
-```
-sudo useradd --system --create-home --home-dir /var/lib/wwwad --shell /usr/sbin/nologin wwwad
-sudo git clone https://github.com/<you>/<your-bot>.git /opt/echo-bot
-sudo chown -R wwwad:wwwad /opt/echo-bot
-sudo -u wwwad -H bash -c "cd /opt/echo-bot && npm ci --omit=dev"
+```bash
+systemd-run --user --unit=bert-local --collect --service-type=exec \
+  --working-directory="$PWD" "$(command -v node)" \
+  --env-file="$HOME/.config/wwwad/bert-local.env" bot.cjs \
+  --url ws://workstation:8780/ws --at 7.62,0,-14.5 --yaw 180
 ```
 
-(Leave out the first line if the user `wwwad` is already there.)
+In the workstation trial, Bert reported joining at those coordinates.
+A separate watcher saw one bot at that spot facing into the room.
+In the joined browser, choose **Places → The pub**, walk inside and
+say “Bert, a small beer please.” Expect “Small Beer. Twopence, when
+you have it.”
 
-The key, typed or pasted at a prompt that does not show it. Run this
-line by itself and answer it before going on: pasted together with the
-lines that follow, the prompt can take the next of them as its answer.
+To stop the trial on Vivian, run this before shutting down the local
+site so the bot won't keep trying to reconnect.
 
-```
-read -rs -p "The bot's key: " KEY && echo
-```
-
-Then write it to its file:
-
-```
-sudo mkdir -p /etc/wwwad
-echo "WWWAD_BOT_KEY=$KEY" | sudo tee /etc/wwwad/echo-bot.env > /dev/null
-unset KEY
-sudo chown root:wwwad /etc/wwwad/echo-bot.env
-sudo chmod 640 /etc/wwwad/echo-bot.env
+```bash
+systemctl --user stop bert-local.service
 ```
 
-Edit `deploy/bot.service`: the `ExecStart` line holds the site's
-address and where the bot stands. Then:
+For the local OpenAI trial, stop the scripted bot first. From the
+same checkout on Vivian, use both private files. Replace `workstation`
+as above. This shares the terminal audition's daily allowance and
+sends eligible pub messages to OpenAI from the first order.
 
-```
-sudo cp /opt/echo-bot/deploy/bot.service /etc/systemd/system/echo-bot.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now echo-bot
-sudo journalctl -u echo-bot -n 5
-```
-
-The log should say that the bot is standing at its spot. To update it
-later:
-
-```
-sudo -u wwwad -H bash -c "cd /opt/echo-bot && git pull && npm ci --omit=dev"
-sudo systemctl restart echo-bot
+```bash
+systemd-run --user --unit=bert-local --collect --service-type=exec \
+  --working-directory="$PWD" "$(command -v node)" \
+  --env-file="$HOME/.config/wwwad/bert-local.env" \
+  --env-file="$HOME/.config/wwwad/bert-openai.env" bot.cjs \
+  --url ws://workstation:8780/ws --at 7.62,0,-14.5 --yaw 180 --replies openai
 ```
 
-## 4b. Left running: PythonAnywhere
+Look for `OpenAI replies enabled.` and Bert's position in the journal.
+This confirms the mode and connection. A model request happens only
+when a customer speaks to him. The same stop command ends this trial.
 
-**This needs a paid PythonAnywhere account. A free one will not do**,
-for two reasons:
+## Production on virtua
 
-- A bot must run all the time, which on PythonAnywhere is an
-  "always-on task", and free accounts have none.
-- A free account can reach only a short list of other sites. A bot on
-  one could not connect to most World-wide WAD sites, the
-  `gpjt.dev` ones among them. (It could reach a site hosted on
-  PythonAnywhere itself.)
+Run these steps as the operator on the machine serving Tallowwick.
+The unit connects directly to the WWWAD server on loopback. No change
+to the scene, nginx or TLS is needed. The site already has the
+`wwwad` user and group, Node, npm, Git and Python 3.
 
-Nothing below has been run; it is how it should go, from
-PythonAnywhere's help pages for
-[always-on tasks](https://help.pythonanywhere.com/pages/AlwaysOnTasks/)
-and [Node](https://help.pythonanywhere.com/pages/Node/). In a Bash
-console there:
+### Check the existing site
 
-```
-git clone --depth 1 https://github.com/creationix/nvm.git ~/nvm
-source ~/nvm/nvm.sh
-echo 'source ~/nvm/nvm.sh' >> ~/.bashrc
-nvm install 22
-nvm alias default 22
-git clone https://github.com/<you>/<your-bot>.git ~/echo-bot
-cd ~/echo-bot && npm ci --omit=dev
+Expect `active`, `/usr/bin/node` and one bot list status. If the site
+uses a different file or reports multiple settings, check with its
+owner before continuing. Keep the contents of all key files private.
+
+```bash
+systemctl is-active tallowwick &&
+sudo -u wwwad -H sh -c 'command -v node' &&
+sudo awk '/^[[:space:]]*WWWAD_ALLOWED_BOTS[[:space:]]*=/{found=1; print $0 == "WWWAD_ALLOWED_BOTS=/etc/wwwad/tallowwick-bots.txt" ? "Standard bot list configured" : "Other bot list configured"} END{if (!found) print "No bot list configured"}' /etc/wwwad/tallowwick.env
 ```
 
-(Leave out the first five lines if Node is already there from setting
-up a site.) The key, at a prompt that does not show it. Run this line
-by itself and answer it before going on:
+### Install the code
 
-```
-read -rs -p "The bot's key: " KEY && echo
-```
+For a fresh deployment, create a new directory and clone as the
+service user. Check the commit against the version just pushed.
+The final check should produce no errors.
 
-Then write it to its file:
-
-```
-echo "WWWAD_BOT_KEY=$KEY" > ~/echo-bot.env
-unset KEY
-chmod 600 ~/echo-bot.env
-```
-
-Try it in the console first, and stop it with Ctrl-C once it has said
-where it is standing:
-
-```
-cd ~/echo-bot && node --env-file=$HOME/echo-bot.env bot.cjs --url wss://courtyard.example.org/ws --at 5,1.5,-8 --yaw 180
+```bash
+sudo mkdir /opt/bert-shortmeasure-bot &&
+sudo chown wwwad:wwwad /opt/bert-shortmeasure-bot &&
+sudo -u wwwad -H git clone https://github.com/gpjt/bert-shortmeasure-bot.git /opt/bert-shortmeasure-bot &&
+sudo -u wwwad -H bash -c 'cd /opt/bert-shortmeasure-bot && git log -1 --oneline && npm ci --omit=dev' &&
+sudo systemd-analyze verify /opt/bert-shortmeasure-bot/deploy/bert.service &&
+echo 'Bert installed and unit verified'
 ```
 
-Then, on the "Tasks" page, make an always-on task with this command,
-with your own address and spot in it:
+### Register Bert
 
+Generate a fresh production key. This step refuses to replace an
+existing key or add a second Bert. It preserves any other entries.
+The site reads only its own list. systemd reads Bert's two private
+files as root. Expect `Bert registered`.
+
+```bash
+sudo python3 - <<'PY'
+import os, secrets, shutil
+from pathlib import Path
+os.umask(0o077)
+directory = Path('/etc/wwwad')
+bots = directory / 'tallowwick-bots.txt'
+bots.touch(exist_ok=True)
+shutil.chown(bots, user='root', group='wwwad')
+bots.chmod(0o640)
+entries = bots.read_text()
+if any(line.partition(':')[0].strip().casefold() == 'bert shortmeasure' for line in entries.splitlines()):
+    raise SystemExit('Bert is already listed')
+key = secrets.token_urlsafe(32)
+with (directory / 'bert.env').open('x') as out:
+    out.write('WWWAD_BOT_KEY=' + key + '\n')
+with bots.open('a') as out:
+    if entries and not entries.endswith('\n'):
+        out.write('\n')
+    out.write('Bert Shortmeasure: ' + key + '\n')
+print('Bert registered')
+PY
 ```
-bash -c "source ~/nvm/nvm.sh && cd ~/echo-bot && exec node --env-file=$HOME/echo-bot.env bot.cjs --url wss://courtyard.example.org/ws --at 5,1.5,-8 --yaw 180"
+
+**Only if the check reported `No bot list configured`**, add the
+setting and restart the site once. Visitors will briefly disconnect
+and their pages will reconnect. Expect `active`. An already configured
+list is reread automatically when its contents change.
+
+```bash
+sudo sh -ec '
+  file=/etc/wwwad/tallowwick.env
+  if grep -q "^[[:space:]]*WWWAD_ALLOWED_BOTS[[:space:]]*=" "$file"; then
+    echo "Bot list already configured"
+    exit 1
+  fi
+  printf "\nWWWAD_ALLOWED_BOTS=/etc/wwwad/tallowwick-bots.txt\n" >> "$file"
+' &&
+sudo systemctl restart tallowwick &&
+systemctl is-active tallowwick
 ```
 
-The task's log should say where the bot is standing.
+### Set the OpenAI key
 
-## What the bot prints
+Use a dedicated project key. Paste it only at the hidden prompt on
+the server. This creates a separate root-only file without replacing
+an existing one. Expect `OpenAI key installed`.
 
-- `<Name> is standing at ...` or `<Name> is walking a round of ...`: it
-  has joined. This is printed again each time it reconnects.
-- `connected, but the server does not know this bot`: the key is not in
-  the site's list.
-- `not connected; trying again`: the address is wrong, the site is
-  down, or the key was refused outright. It keeps trying.
-- `the server said: ...`: the site refused something the bot did, most
-  often a move outside its bounds or too fast.
+```bash
+sudo python3 -c '
+import getpass, os, re, warnings
+warnings.simplefilter("error", getpass.GetPassWarning)
+key = getpass.getpass("OpenAI API key: ")
+if not re.fullmatch(r"[a-zA-Z0-9_-]+", key):
+    raise SystemExit("Empty or invalid key")
+os.umask(0o077)
+with open("/etc/wwwad/bert-openai.env", "x") as out:
+    out.write("OPENAI_API_KEY=" + key + "\n")
+print("OpenAI key installed")'
+```
 
-It never prints what anyone said, or their names.
+### Start and check
+
+This enables paid replies subject to the [daily allowance](../README.md#how-the-allowance-works).
+Expect `active`, `OpenAI replies enabled.` and
+`Bert is standing at 7.62, 0, -14.5` once the connection opens.
+
+```bash
+sudo install -m 0644 /opt/bert-shortmeasure-bot/deploy/bert.service /etc/systemd/system/bert.service &&
+sudo systemctl daemon-reload &&
+sudo systemctl enable --now bert &&
+systemctl is-active bert &&
+sudo journalctl -u bert -n 10 --no-pager
+```
+
+Sign in at [Tallowwick](https://tallowwick.gpjt.dev/), go to **Places
+→ The pub** and look for Bert behind the bar with a BOT mark. Try
+“Bert, what would you pour for a retired dragon hunter?” Look for a
+reply that fits the question. Check that the byte count has increased
+by one per model attempt, including any failed calls, and check the
+journal for errors. The service records no dialogue.
+
+```bash
+sudo wc -c "/var/lib/bert-shortmeasure/$(date -u +%F).count"
+sudo journalctl -u bert -n 10 --no-pager
+```
+
+If Bert connects but falls back to local lines, check for errors
+reserving the allowance or authenticating to OpenAI. Keep
+`StateDirectory=bert-shortmeasure` in the unit. It gives Bert a
+persistent writable directory under `ProtectSystem=strict`.
+
+### Updates and shutdown
+
+To update after pushing a change, pull as the service user, verify
+and reinstall the unit, then restart only Bert.
+
+```bash
+sudo -u wwwad -H bash -c 'cd /opt/bert-shortmeasure-bot && git pull --ff-only && npm ci --omit=dev' &&
+sudo systemd-analyze verify /opt/bert-shortmeasure-bot/deploy/bert.service &&
+sudo install -m 0644 /opt/bert-shortmeasure-bot/deploy/bert.service /etc/systemd/system/bert.service &&
+sudo systemctl daemon-reload &&
+sudo systemctl restart bert &&
+systemctl is-active bert
+```
+
+To stop paid replies and take Bert out of the pub, disable the
+service. This preserves the keys and the day's tally.
+
+```bash
+sudo systemctl disable --now bert
+```

@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { settings, heard, run } = require('../bot.cjs');
-const { answer, AM_A_BOT } = require('../answer.cjs');
+const { settings, heard, run, start } = require('../bot.cjs');
+const { landlord, AM_A_BOT } = require('../answer.cjs');
 const { walker, check, facing, between } = require('../lib/route.cjs');
 const { wwwadConnect } = require('wwwad-core/client/wwwad.js');
 const { startServer } = require('wwwad-core/test/server.cjs');
@@ -41,30 +41,50 @@ async function people(server, t, spots) {
 
 test('what counts as said to it: anyone near, or its name from within hailing distance, and never a bot', () => {
   const me = { name: 'Echo', p: AT };
-  assert.deepEqual(heard(me, person('Ada', [3, 0, 51]), 'hello', O), { text: 'hello', from: 'Ada', named: false }, 'someone standing near');
-  assert.equal(heard(me, person('Ada', [10, 0, 50]), 'hello', O), null, 'eight metres off, and not by name');
-  assert.deepEqual(heard(me, person('Ada', [10, 0, 50]), 'Echo, are you there?', O), { text: 'are you there?', from: 'Ada', named: true }, 'by name, from within hail; the name is taken off the front');
-  assert.deepEqual(heard(me, person('Ada', [10, 0, 50]), 'are you there, echo?', O).text, 'are you there, echo?', 'the name anywhere in the line, whatever the case');
-  assert.equal(heard(me, person('Ada', [40, 0, 50]), 'Echo, are you there?', O), null, 'by name, but from much too far');
-  assert.equal(heard(me, person('Ada', [10, 0, 50]), 'Echoes are odd', O), null, 'a word that only begins with its name is not its name');
-  assert.deepEqual(heard(me, person('Ada', [3, 0, 51]), 'Echo!', O), { text: '', from: 'Ada', named: true }, 'its name alone: heard, with nothing after it');
-  assert.equal(heard(me, person('Other', [2, 0, 50], { bot: true }), 'Echo, hello', O), null, 'never another bot, however near');
-  assert.equal(heard(me, person('Ada', [2, 9, 50]), 'hello', O), null, 'height counts: someone on a floor above is not near');
-  assert.deepEqual(heard(me, person('A‮dA', [2, 0, 50]), '  two\nlines  ', O), { text: 'two lines', from: 'AdA', named: false }, 'names and words are cleaned');
-  assert.equal(heard(me, person('Ada', [2, 0, 50]), 'x'.repeat(400), O).text.length, 280, 'and cut to the length of a line');
+  assert.deepEqual(heard(me, person('Ada', [3, 0, 51]), 'hello', O, () => true), { text: 'hello', from: 'Ada', named: false }, 'someone standing near');
+  assert.equal(heard(me, person('Ada', [10, 0, 50]), 'hello', O, () => true), null, 'eight metres off, and not by name');
+  assert.deepEqual(heard(me, person('Ada', [10, 0, 50]), 'Echo, are you there?', O, () => true), { text: 'are you there?', from: 'Ada', named: true }, 'by name, from within hail; the name is taken off the front');
+  assert.deepEqual(heard(me, person('Ada', [10, 0, 50]), 'are you there, echo?', O, () => true).text, 'are you there, echo?', 'the name anywhere in the line, whatever the case');
+  assert.equal(heard(me, person('Ada', [40, 0, 50]), 'Echo, are you there?', O, () => true), null, 'by name, but from much too far');
+  assert.equal(heard(me, person('Ada', [10, 0, 50]), 'Echoes are odd', O, () => true), null, 'a word that only begins with its name is not its name');
+  assert.deepEqual(heard(me, person('Ada', [3, 0, 51]), 'Echo!', O, () => true), { text: '', from: 'Ada', named: true }, 'its name alone: heard, with nothing after it');
+  assert.equal(heard(me, person('Other', [2, 0, 50], { bot: true }), 'Echo, hello', O, () => true), null, 'never another bot, however near');
+  assert.equal(heard(me, person('Ada', [2, 9, 50]), 'hello', O, () => true), null, 'height counts: someone on a floor above is not near');
+  assert.deepEqual(heard(me, person('A‮dA', [2, 0, 50]), '  two\nlines  ', O, () => true), { text: 'two lines', from: 'AdA', named: false }, 'names and words are cleaned');
+  assert.equal(heard(me, person('Ada', [2, 0, 50]), 'x'.repeat(400), O, () => true).text.length, 280, 'and cut to the length of a line');
 });
 
-test('what it answers: an echo, nothing to its name alone, and what it is when asked', () => {
-  assert.equal(answer({ text: 'one bowl of ramen, please', from: 'Ada', named: false, name: 'Echo' }), 'Ada: one bowl of ramen, please');
-  assert.equal(answer({ text: '', from: 'Ada', named: true, name: 'Echo' }), null);
-  assert.equal(answer({ text: 'are you a real person?', from: 'Ada', named: true, name: 'Echo' }), AM_A_BOT);
-  assert.ok(AM_A_BOT.length <= 280);
+test('Bert hears the bar and his aliases across the room, never through the wall', () => {
+  const bert = { name: 'Bert Shortmeasure', p: [7.62, 0, -14.5] };
+  const ask = (text, p = [3.7, 0, -10.6]) => heard(bert, person('Ada', p), text, O);
+  for (const name of ['Bert', 'BERTRAM', 'Shortmeasure', 'Bert Shortmeasure']) {
+    assert.equal(ask(name + ', hello').text, 'hello');
+  }
+  assert.equal(ask('Albert!'), null);
+  assert.equal(ask('hello'), null);
+  assert.equal(ask('hello', [6, 0, -12.8]).text, 'hello');
+  for (const p of [[6, 0, -16], [6, 0, -9.9], [9.1, 0, -14], [2, 0, -14], [6, 3, -14]]) {
+    assert.equal(ask('Bert!', p), null);
+  }
+});
+
+test('the offline rehearsal can follow up the tall tale', async () => {
+  const { answer } = landlord();
+  assert.match(await answer({ id: 1, text: '' }), /listening/);
+  assert.match(await answer({ id: 1, text: 'At the ford?' }), /bridge/);
+  assert.match(await answer({ id: 1, text: 'Nothing?' }), /proper chit/);
+  assert.doesNotMatch(await answer({ id: 2, text: 'Nothing?' }), /proper chit/);
 });
 
 test('its settings come from the command line, and its key from the environment only', () => {
   const env = { WWWAD_BOT_KEY: KEY };
   const o = settings(['--url', 'wss://example.org/ws', '--at', '2.5,0,-17', '--yaw', '90'], env);
-  assert.deepEqual([o.url, o.at, o.yaw, o.near, o.hail, o.colour, o.key, o.route], ['wss://example.org/ws', [2.5, 0, -17], 90, 3, 12, '#f5f0e4', KEY, undefined]);
+  assert.equal(o.replies, 'scripted');
+  const args = ['--url', o.url, '--at', AT.join(','), '--replies'];
+  assert.throws(() => start([...args, 'openai'], env), /Missing OpenAI key/);
+  assert.throws(() => start([...args, 'unknown'], env), /--replies/);
+  assert.deepEqual([o.url, o.at, o.yaw, o.near, o.hail, o.colour, o.key, o.route], ['wss://example.org/ws', [2.5, 0, -17], 90, 3, 12, '#3dff8e', KEY, undefined]);
+  assert.equal(settings(['--url', o.url, '--at', AT.join(','), '--colour', '#ffb02e'], env).colour, '#ffb02e');
   const w = settings(['--url', 'ws://127.0.0.1:8780/ws', '--route', 'route.example.json', '--near', '2'], env);
   assert.deepEqual([w.route, w.at, w.near], ['route.example.json', undefined, 2]);
   assert.throws(() => settings(['--url', 'wss://example.org/ws', '--at', '2.5,0,-17'], {}), /WWWAD_BOT_KEY/);
@@ -73,6 +93,34 @@ test('its settings come from the command line, and its key from the environment 
   assert.throws(() => settings(['--url', 'wss://example.org/ws'], env), /--at .* or --route/);
   assert.throws(() => settings(['--url', 'wss://example.org/ws', '--at', '1,2,3', '--route', 'r.json'], env), /not both/);
   assert.throws(() => settings(['--url', 'wss://example.org/ws', '--at', '1,2,3', '--near', 'close'], env), /--near/);
+});
+
+test('site mode handles the first nearby order, leaves outside chat alone and discloses AI locally', async t => {
+  const server = await startServer({ place: PLACE, bots: { 'Bert Shortmeasure': KEY } });
+  const calls = [], logs = [];
+  const bot = start(['--url', server.ws, '--at', '7.62,0,-14.5', '--yaw', '180', '--replies', 'openai'],
+    { WWWAD_BOT_KEY: KEY, OPENAI_API_KEY: 'test-model-key', STATE_DIRECTORY: '/var/lib/bert-shortmeasure' }, {
+      log: line => logs.push(line),
+      createModel({ key, dir }) {
+        assert.equal(key, 'test-model-key');
+        assert.equal(dir, '/var/lib/bert-shortmeasure');
+        return async request => { calls.push(request); return 'One pint for the gentleman in the hat.'; };
+      }
+    });
+  t.after(async () => { bot.close(); await server.stop(); });
+  const { Ada, Ben } = await people(server, t, { Ada: [7, 0, -12.6], Ben: [7, 0, -16.3] });
+  await present(Ada, 'Bert Shortmeasure');
+  const outside = next(bot.net, 'say', s => s.text === 'Bert, more beer!');
+  Ben.say('Bert, more beer!');
+  await outside;
+  const first = next(Ada, 'say', s => s.person.bot);
+  Ada.say('One pint, please.');
+  assert.equal((await first).text, 'One pint for the gentleman in the hat.');
+  const second = next(Ada, 'say', s => s.person.bot);
+  Ada.say('Are you an AI?');
+  assert.equal((await second).text, AM_A_BOT);
+  assert.deepEqual(calls.map(c => c.input), [[{ role: 'user', content: 'One pint, please.' }]]);
+  assert.doesNotMatch(logs.join(' '), /test-model-key|pint|beer|Ada|Ben/);
 });
 
 test('angles are the protocol\'s: 0 looks along -Z, and positive turns left', () => {
@@ -118,9 +166,9 @@ test('a route that makes no sense is refused in words that say what is wrong, an
 });
 
 test('standing, beside people on a real server: it joins under its owner\'s name, and answers those who speak to it', async (t) => {
-  const server = await startServer({ place: PLACE, bots: { 'Noodle cook': KEY, Other: KEY + '-2' } });
+  const server = await startServer({ place: PLACE, bots: { 'Bert Shortmeasure': KEY, Other: KEY + '-2' } });
   const log = [], errors = [];
-  const bot = run(settings(['--url', server.ws, '--at', AT.join(','), '--yaw', '90', '--colour', '#ffb02e'], { WWWAD_BOT_KEY: KEY }), { log: (line) => log.push(line) });
+  const bot = run(settings(['--url', server.ws, '--at', AT.join(','), '--yaw', '90'], { WWWAD_BOT_KEY: KEY }), { inside: () => true, log: (line) => log.push(line) });
   bot.net.on('error', (e) => errors.push(e.code));
   const other = wwwadConnect({ url: server.ws, headers: { Authorization: 'Bearer ' + KEY + '-2' } });
   other.on('watching', () => other.enter({ name: 'x', colour: '#ffffff' }, { p: [2.5, 0, 50], yaw: 0 }));       // another bot, right beside it
@@ -128,46 +176,48 @@ test('standing, beside people on a real server: it joins under its owner\'s name
   // Ben is beside it; Ada is 8 m away, within hail and not near; Cy is far down the street.
   const { Ada: ada, Ben: ben, Cy: cy } = await people(server, t, { Ada: [0.6, 0, 58], Ben: [3, 0, 51], Cy: [0.4, 0, 10.5] });
   await present(ada, 'Other');
-  const cook = await present(ada, 'Noodle cook');
-  assert.deepEqual([cook.bot, cook.p, cook.yaw, cook.appearance.colour], [true, AT, 90, '#ffb02e']);
+  const bert = await present(ada, 'Bert Shortmeasure');
+  assert.deepEqual([bert.bot, bert.p, bert.yaw], [true, AT, 90]);
+  assert.deepEqual(bert.appearance, { name: 'Bert Shortmeasure', colour: '#3dff8e' });
 
   const said = [];
-  ada.on('say', (s) => { if (s.person.bot && s.person.appearance.name === 'Noodle cook') said.push(s.text); });
+  ada.on('say', (s) => { if (s.person.bot && s.person.appearance.name === 'Bert Shortmeasure') said.push(s.text); });
   ada.say('nobody in particular is being spoken to');        // not near, and not by name
-  cy.say('Noodle cook, can you hear me from here?');         // by name, but from much too far
-  other.say('Noodle cook, I am a bot standing next to you'); // a bot: never answered
+  cy.say('Bert Shortmeasure, can you hear me from here?');         // by name, but from much too far
+  other.say('Bert Shortmeasure, I am a bot standing next to you'); // a bot: never answered
   await pause(1200);
   assert.deepEqual(said, [], 'none of those is said to it');
 
-  ben.say('one bowl of ramen, please');                      // near
-  ada.say('Noodle cook, the same again');                    // by name
+  ben.say('one small beer, please');                      // near
+  ada.say('Bert Shortmeasure, the same again');                    // by name
   ben.say('are you a real person?');
   for (let i = 0; i < 80 && said.length < 3; i++) await pause(100);
-  assert.deepEqual(said.slice().sort(), ['Ben: one bowl of ramen, please', 'Ada: the same again', AM_A_BOT].sort(), 'each is answered');       // two people's lines may reach the bot in either order
-  assert.ok(said.indexOf('Ben: one bowl of ramen, please') < said.indexOf(AM_A_BOT), 'one person\'s lines are answered in the order they said them');
+  assert.deepEqual(said.slice().sort(), ['Small Beer. Twopence, when you have it.', 'One Larger Beer. Fourpence. Mind the lip on that glass.', AM_A_BOT].sort(), 'each is answered');       // two people's lines may reach the bot in either order
+  assert.ok(said.indexOf('Small Beer. Twopence, when you have it.') < said.indexOf(AM_A_BOT), 'one person\'s lines are answered in the order they said them');
   assert.deepEqual(errors, [], 'and the server refused none of it');
-  assert.ok(log.some((line) => line === 'Noodle cook is standing at 2, 0, 50'), log.join(' | '));
-  assert.ok(!/Ada|Ben|ramen/.test(log.join(' ')), 'the log has no names and nothing anyone said');
+  assert.ok(log.some((line) => line === 'Bert is standing at 2, 0, 50'), log.join(' | '));
+  assert.ok(!/Ada|Ben|one small beer/.test(log.join(' ')), 'the log has no names and nothing anyone said');
 });
 
 test('an answer may take time, and one that fails is logged and nothing is said', async (t) => {
   const server = await startServer({ place: PLACE, bots: { Echo: KEY } });
   const log = [];
   const slow = async (line) => { await pause(300); if (line.text === 'break') throw new Error('the answering failed'); return 'after a while: ' + line.text; };
-  const bot = run(settings(['--url', server.ws, '--at', AT.join(',')], { WWWAD_BOT_KEY: KEY }), { log: (line) => log.push(line), reply: slow });
+  const bot = run(settings(['--url', server.ws, '--at', AT.join(',')], { WWWAD_BOT_KEY: KEY }), { inside: () => true, log: (line) => log.push(line), reply: slow });
   t.after(async () => { bot.close(); await server.stop(); });
   const { Ben: ben } = await people(server, t, { Ben: [3, 0, 51] });
   await present(ben, 'Echo');
   const reply = next(ben, 'say', (s) => s.person.bot);
   ben.say('break'); ben.say('hello');
   assert.equal((await reply).text, 'after a while: hello');
-  assert.ok(log.includes('could not work out an answer: the answering failed'), log.join(' | '));
+  assert.doesNotMatch(log.join(' '), /the answering failed/);
+  assert.ok(log.includes('could not work out an answer'), log.join(' | '));
 });
 
 test('walking, beside people on a real server: it is seen to walk its round, and stops for those who speak to it', async (t) => {
   const server = await startServer({ place: PLACE, bots: { Echo: KEY } });
   const log = [], errors = [];
-  const bot = run(settings(['--url', server.ws, '--route', path.join(__dirname, 'route.json')], { WWWAD_BOT_KEY: KEY }), { log: (l) => log.push(l) });
+  const bot = run(settings(['--url', server.ws, '--route', path.join(__dirname, 'route.json')], { WWWAD_BOT_KEY: KEY }), { inside: () => true, log: (l) => log.push(l) });
   bot.net.on('error', (e) => errors.push(e.code));
   t.after(async () => { bot.close(); await server.stop(); });
   const { Ada: ada } = await people(server, t, { Ada: [0.6, 0, 58] });      // 8 m from its first stop: within hail, not near
@@ -185,10 +235,33 @@ test('walking, beside people on a real server: it is seen to walk its round, and
 
   const reply = next(ada, 'say', (s) => s.person.bot);
   ada.say('Good evening, echo!');                            // by name, within hail
-  assert.equal((await reply).text, 'Ada: Good evening, echo!');
+  assert.equal((await reply).text, 'Evening. Take the stool by the hearth. That one’s got all its legs.');
   const stood = echo.p.slice(); await pause(1500);
   assert.ok(Math.hypot(echo.p[0] - stood[0], echo.p[2] - stood[2]) < 0.6, 'it stops for the person who spoke');
   const toAda = facing([echo.p[0], echo.p[2]], [0.6, 58]);
   assert.ok(Math.abs(between(echo.yaw, toAda)) < 5, 'and turns to face them: yaw ' + echo.yaw + ', Ada is at ' + toAda);
-  assert.ok(log.some((l) => l === 'Echo is walking a round of 3 points and 14 m'), log.join(' | '));
+  assert.ok(log.some((l) => l === 'Bert is walking a round of 3 points and 14 m'), log.join(' | '));
+});
+
+test('a guest leaving during a model request gets no public reply', { timeout: 15000 }, async t => {
+  const server = await startServer({ place: PLACE, bots: { Bert: KEY } });
+  const began = Promise.withResolvers(), pending = Promise.withResolvers();
+  const bar = landlord({ model: () => { began.resolve(); return pending.promise; } });
+  const bot = run(settings(['--url', server.ws, '--at', AT.join(',')], { WWWAD_BOT_KEY: KEY }),
+    { bar, inside: () => true, log: () => {} });
+  t.after(async () => { bot.close(); await server.stop(); });
+  const { Ben, Ada } = await people(server, t, { Ben: [3, 0, 51], Ada: [0.6, 0, 58] });
+  await present(Ben, 'Bert');
+  const visitor = await present(bot.net, 'Ben');
+  const said = [];
+  Ada.on('say', s => { if (s.person.bot) said.push(s.text); });
+  Ben.say('One beer.');
+  await began.promise;
+  const left = next(bot.net, 'leave', p => p === visitor);
+  Ben.leave();
+  await left;
+  pending.resolve('Fourpence.');
+  Ada.say('Bert, are you human?');
+  await next(Ada, 'say', s => s.text === AM_A_BOT);
+  assert.deepEqual(said, [AM_A_BOT]);
 });

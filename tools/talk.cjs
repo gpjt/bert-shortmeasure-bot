@@ -4,17 +4,17 @@
 // prints whatever the bot says. For trying a change to answer.cjs quickly. To see the bot, run it in a site's page
 // (docs/RUNNING.md).
 //
-//   npm run talk
-//   npm run talk -- --place ../my-site/place.json --at 5,1.5,-8
-//   npm run talk -- --route route.example.json --place ../my-site/place.json
+//   npm run talk:site
+//   npm run talk:site -- --place ../my-site/place.json --at 5,1.5,-8
+//   npm run talk:site -- --route route.example.json --place ../my-site/place.json
 //
 //   --place   the place to run in: a site's place.json. Default: the example place that comes with wwwad-core.
-//   --name    the bot's name, as a site's owner would give it. Default Echo.
+//   --name    the bot's name, as a site's owner would give it. Default Bert.
 //   Anything else is passed to the bot (--at, --yaw, --route, --near, --hail, --colour). With neither --at nor --route
 //   it stands at the place's first arrival point.
 //
 // Lines you type are said by you, standing one metre from where the bot starts. A walking bot walks off: once it is
-// more than a few metres away, use its name ("Echo, hello") to be heard.
+// more than a few metres away, use its name ("Bert, hello") to be heard.
 const path = require('node:path');
 const readline = require('node:readline');
 const crypto = require('node:crypto');
@@ -23,14 +23,14 @@ const { startServer } = require('wwwad-core/test/server.cjs');
 const { settings, run } = require('../bot.cjs');
 
 (async () => {
-  const argv = process.argv.slice(2), mine = { place: path.join(path.dirname(require.resolve('wwwad-core/test/server.cjs')), 'place.json'), name: 'Echo' }, rest = [];
+  const argv = process.argv.slice(2), mine = { place: path.join(path.dirname(require.resolve('wwwad-core/test/server.cjs')), 'place.json'), name: 'Bert' }, rest = [];
   for (let i = 0; i < argv.length; i += 2) { const k = argv[i].replace(/^--/, ''); if (k in mine) mine[k] = argv[i + 1]; else rest.push(argv[i], argv[i + 1]); }
   const place = require(path.resolve(mine.place));
   if (!rest.includes('--at') && !rest.includes('--route')) rest.push('--at', place.arrivals[0].p.join(','), '--yaw', String(place.arrivals[0].yaw || 0));
   const key = crypto.randomBytes(32).toString('base64url');      // made for this run and never shown
   const server = await startServer({ place: path.resolve(mine.place), bots: { [mine.name]: key } });
   let stopping = false;
-  const bot = run(settings(['--url', server.ws, ...rest], { WWWAD_BOT_KEY: key }), { log: (line) => { if (!stopping) console.log('  [bot] ' + line); } });
+  const bot = run(settings(['--url', server.ws, ...rest], { WWWAD_BOT_KEY: key }), { inside: () => true, log: (line) => { if (!stopping) console.log('  [bot] ' + line); } });
   const you = wwwadConnect({ url: server.ws, headers: { Cookie: await server.cookieFor('ada@example.com') } });
   const stop = async () => { stopping = true; you.close(); bot.close(); await server.stop(); process.exit(0); };
   you.on('say', ({ person, text, mine: own }) => { if (!own) console.log(person.appearance.name + (person.bot ? ' [bot]' : '') + ': ' + text); });

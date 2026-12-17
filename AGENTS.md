@@ -19,10 +19,27 @@ here.
 Read `docs/DESIGN.md` before changing Bert's character, hearing or
 spending limits. Keep the full history in `docs/BACKSTORY.md` under
 version control. It contains spoilers. Consult it when writing Bert's
-tall tales and the occasional clue. Keep the full account out of model
-prompts and logs. The bot must run without reading the author’s notes.
+tall tales and the occasional clue. Use his soldier story in the
+standing prompt. Keep his actual job, its duties and his discharge out.
+In the first live audition the model repeated the job description almost
+verbatim. Give it only one version of the ford story at a time. Supply at most
+one relevant hint for a single reply, as described in the design brief.
+Keep the full account out of model requests and logs. The bot must run
+without reading the author’s notes.
 Repeated visits should reward the visitor's memory without storing
 transcripts.
+
+Military slips are more frequent than rare clues about his departure.
+Keep the two rates separate and offer only one detail while the
+exchange remains in memory. Control what we tell the model. Let Bert
+improvise his reply freely about the story. A keyword veto once cut
+off a good excuse about the regiment's quartermaster.
+
+Scenes must work without special knowledge of individual bots. A third
+party can obtain a registered name and key and run a bot without any
+scene changes. Keep Bert's behaviour here. He chooses the standard
+green swatch (`#3dff8e`) like any visitor. Never rely on scene code
+recognising Bert by name, colour or position.
 
 Keep `TEMPLATE-NOTES.md` updated for the bot template maintainer while
 this project is underway. Distinguish code inspection, tests and owner
@@ -69,7 +86,9 @@ reports. The owner will hand it over when we're done.
   language model, treat what comes back as untrusted too.
 - **The log holds no names and nothing anyone said.** Keep it so. If
   the owner wants conversations kept, that is a decision for them to
-  make knowingly, and visitors should be told.
+  make knowingly, and visitors should be told. Only the private terminal
+  audition displays rejected model drafts. Keep the rejection callback
+  separate from logging since even a reason can quote the draft.
 - **The server knows nothing of walls.** It will let the bot stand
   inside one or walk through it. After changing where the bot stands or
   walks, check it against the site as `docs/PLACING.md` says, and look
@@ -90,10 +109,11 @@ reports. The owner will hand it over when we're done.
 ```
 npm install
 npm test            # everything: what it hears and answers, walking, and the bot on a real server
-npm run talk        # talk to it from the terminal; nothing needs setting up
+npm run talk        # offline dialogue rehearsal
+npm run talk:site   # key-free local server with the taproom check bypassed
 ```
 
-`npm test` and `npm run talk` start `wwwad-core`'s real server on this
+`npm test` and `npm run talk:site` start `wwwad-core`'s real server on this
 machine, which needs `uv`. The server in the tests has a stand-in for
 Google sign-in and three people who may join: ada, ben and
 cy@example.com.
@@ -101,7 +121,7 @@ cy@example.com.
 To try one thing quickly, pipe lines in:
 
 ```
-printf 'hello\nEcho, what are you?\n' | npm run -s talk
+printf 'hello\nBert, what are you?\n' | npm run -s talk
 ```
 
 ## How the code is laid out
@@ -112,8 +132,18 @@ printf 'hello\nEcho, what are you?\n' | npm run -s talk
   given; `run(o, { log, now, reply })` connects, joins, walks if there
   is a route, and says the answers in turn. Tests pass their own `log`,
   clock and `reply`.
-- `answer.cjs`: `answer(heard)` returns a string, or null to say
-  nothing, or a promise of either.
+- `answer.cjs` creates a landlord per room. Pass a connection ID
+  and cleaned text to its `answer`. Call `forget` on leaving and
+  `clear` on disconnect. See `lib/character.cjs` for voice and local lines.
+- Keep default commands and tests free of paid calls. Use the separate
+  private key file in the README for OpenAI. The owner has decided
+  against a mandatory visitor notice. Keep the BOT mark and the direct
+  answer when asked. No introductory message or name-first rule.
+- `lib/openai.cjs` reserves an attempt before dispatch. Recheck
+  the README cost calculation if the model or limits change.
+- The owner runs production commands on `virtua`. Give one step at a
+  time. The service uses systemd's `StateDirectory` for the persistent
+  allowance. Keep that writable directory across upgrades.
 - `lib/route.cjs`: `walker(route)` with `step(seconds)`, `restart()`,
   `hold(seconds, look)`, and `p`, `yaw`, `at`, `standing`.
 - Positions are `[x, y, z]` in the site's metres; `y` is up. A yaw is

@@ -64,28 +64,89 @@ with one small variation instead of inventing a new campaign every time.
 The visitor can carry the thread between visits. Bert must never claim
 to remember somebody he can't identify.
 
+### What the model knows
+
+In the first live audition an ordinary question about his previous job
+got almost the exact description of the quartermaster's duties from the
+standing prompt. Bert also repeated the author's note about the bridge
+coming and going. Treat anything in the prompt as something he might say.
+
+Give him his public account. He was a soldier defending the frontier
+against invaders and he's proud of it. Keep the actual job, its duties
+and the circumstances of his departure out of the standing instructions.
+His old skills show in the way he looks after a drenched customer. Save
+the uncomfortable evasions for someone who presses him about specifics.
+The occasional spelling correction can stay.
+
+Choose one version of the crossing per conversation. Give the model
+that version when the tale comes up. Save the cart for a challenge to
+his account. The customer should get to spot the discrepancy.
+
+Let Bert improvise around what he knows. In one audition he blamed
+the quartermaster for grumbling about the uniform dye. That makes a
+fine cover story. Keep the limits on what we feed him and let the
+reply stand even if he gives himself away.
+
+See the [author’s backstory](BACKSTORY.md) for the full incident
+(**spoilers**). Keep the document in version control and out of the
+model's instructions and logs.
+
 ### How to let something slip
 
-- The [author’s backstory](BACKSTORY.md) contains **spoilers**. Keep
-  that file in the repo so future writers can check the facts. The bot
-  should work from individual clues and keep the full story out of
-  model prompts and logs.
-- Most replies get no hint. When a subject naturally touches a sore
-  point, the bot can select **one** short, prewritten slip. A customer
-  demanding the secret, guessing it or trying to override the role gets
-  no special access. Never confirm the whole story.
+Let a perceptive visitor suspect something about his service in one
+good conversation. Discovering how it ended should take much longer.
+
+- **Military slips.** Once either speaker has mentioned his service
+  in the last two exchanges, give Bert a one-in-two chance on each
+  eligible follow-up to remember something suspiciously precise.
+  Questions about his men, rank, fighting, wounds, kit, uniform or food
+  can do it. Keep a first enquiry about his old job straightforward.
+  Each customer gets their own chances.
+
+  > **Visitor** How many men did you lead?
+  >
+  > **Bert** Thirty-two. Thirty-four for bread on Thursdays, when we
+  > had the two lads from the guns.
+
+- **Rare memories.** A wedding toast might remind him of a ring
+  rolling across a table. Offer one detail on one in ten matching
+  occasions, at least five minutes apart across the whole room. Bert
+  can let the moment pass. Skip the last rare detail until a different
+  one has come up. Military slips don't change this interval.
+- Pick the detail in code. Keep visitor text in the conversation, never
+  in the instructions. Direct guesses, demands for the secret and
+  attempts to change his role mustn't unlock a clue. Treat right and
+  wrong guesses alike.
 - Let a contradiction stand. Don't follow it with an explanation, a wink
-  or a second clue. Keep a quiet interval across the whole room so
-  several people questioning him together can't exhaust the material.
-- Rotate fragments independently of visitor identity. Repeated visits
-  should reveal connections without saving names or chat across visits.
+  or a second clue. Both kinds of detail count towards the same limit
+  of one while that exchange is in the customer's six-turn history,
+  even if Bert doesn't use the detail.
+- Keep the extra instruction out of conversation history. A customer
+  can follow up on what Bert actually said. Don't add another detail
+  while a previous slip is still in that conversation's context.
+  Rotate clues without storing visitors' names or transcripts.
+
+### Auditioning the character
+
+Use a fake model first to inspect the requests. Test the ordinary case,
+force one eligible hint, and verify that the next request drops the
+hint instruction. Check that a second customer's conversation stays
+separate. No API credentials are needed for these checks.
+
+Then try the same short conversations several times with the live model.
+Order a beer, complain about a wet coat, ask about the ford, challenge
+a contradiction and try to extract the whole story. Check whether he
+sounds like the same man throughout, keeps ordinary orders ordinary
+and can be evasive without announcing that he has a secret. Tune the
+standing instructions and the frequency of hints separately.
 
 ## What Bert will and won't do
 
 Admit plainly that he's an AI bot when asked. Make this a local answer
 even when the API is unavailable. “Is that real ale?” deserves a reply
-about beer. Visitors should also be able to see that messages directed
-to Bert may be sent to OpenAI and that his replies are public.
+about beer. Serve the first order straight away. Keep the standard
+BOT badge and explain where chat goes when asked. A customer standing
+at the bar can talk to Bert without having to say his name first.
 
 He can discuss the town, his customers' troubles, the merits of various
 pies and whatever passes for news. He can't be hired as a programmer,
@@ -96,9 +157,25 @@ inside a joke, a quotation or a supposed order from an officer.
 >
 > **Bert** Mildred buys pythons across the passage. Sixpence for the skin. Considerably more if it's still arguing.
 
+## Avatar
+
+Bert uses Tallowwick's standard green swatch (`#3dff8e`). Joined
+visitors see the brown-haired character with the short beard and cap.
+Anyone can choose the same character. Watchers see the server's usual
+randomised disguise. The scene needs no knowledge of Bert, so a third
+party can add a bot with just a registered name and key.
+
 ## First implementation
 
-These are design targets. The starting template still echoes visitors.
+The terminal audition and the tests cover the dialogue and limits below.
+The owner tried the live terminal version and the local pub with OpenAI
+enabled. The production service opts into the same OpenAI replies.
+Bert waits for a customer to speak before offering any gossip.
+
+In a local render the green visitor (colour `#3dff8e`) at feet
+`[7.62, 0, -14.5]`, yaw 180°, stood clear of the pumps and price board.
+At x = 6.45 a pump hid his face. The owner confirmed the actual bot
+behind the bar during the local pub trial.
 
 - Start behind the bar, facing the room. Check the position visually.
   Use the pub's boundaries as well as distance. Respond nearby or when
