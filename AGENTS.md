@@ -14,6 +14,20 @@ This file is for any coding agent. If the owner gives you a rule for
 this project, or you learn something the next agent will need, add it
 here.
 
+## Bert Shortmeasure
+
+Read `docs/DESIGN.md` before changing Bert's character, hearing or
+spending limits. Keep the full history in `docs/BACKSTORY.md` under
+version control. It contains spoilers. Consult it when writing Bert's
+tall tales and the occasional clue. Keep the full account out of model
+prompts and logs. The bot must run without reading the author’s notes.
+Repeated visits should reward the visitor's memory without storing
+transcripts.
+
+Keep `TEMPLATE-NOTES.md` updated for the bot template maintainer while
+this project is underway. Distinguish code inspection, tests and owner
+reports. The owner will hand it over when we're done.
+
 ## What you may change freely, and what you may not
 
 - **Yours to change:** everything here outside `node_modules/`.
