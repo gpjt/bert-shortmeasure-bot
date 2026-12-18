@@ -43,9 +43,9 @@ behaviour here. He chooses the standard
 green swatch (`#3dff8e`) like any visitor. Never rely on scene code
 recognising Bert by name, colour or position.
 
-The template maintainer addressed `TEMPLATE-NOTES.md` in the upstream
-template through `528ee88`. Keep it as a record of the original trial.
-Check upstream `CHANGES.md` before adopting later template changes.
+The template maintainer addressed the original handover through
+`528ee88`. Check the [upstream change log](https://github.com/gpjt/wwwad-bot-template/blob/main/CHANGES.md)
+before adopting later template changes.
 
 ## What you may change freely, and what you may not
 
