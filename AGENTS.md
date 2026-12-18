@@ -37,13 +37,15 @@ off a good excuse about the regiment's quartermaster.
 
 Scenes must work without special knowledge of individual bots. A third
 party can obtain a registered name and key and run a bot without any
-scene changes. Keep Bert's behaviour here. He chooses the standard
+scene changes. A scene may give all bots a distinct appearance or
+behaviour through the shared `v.bot` flag. Keep Bert's individual
+behaviour here. He chooses the standard
 green swatch (`#3dff8e`) like any visitor. Never rely on scene code
 recognising Bert by name, colour or position.
 
-Keep `TEMPLATE-NOTES.md` updated for the bot template maintainer while
-this project is underway. Distinguish code inspection, tests and owner
-reports. The owner will hand it over when we're done.
+The template maintainer addressed `TEMPLATE-NOTES.md` in the upstream
+template through `528ee88`. Keep it as a record of the original trial.
+Check upstream `CHANGES.md` before adopting later template changes.
 
 ## What you may change freely, and what you may not
 

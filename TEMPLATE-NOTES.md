@@ -1,5 +1,9 @@
 # Notes for the maintainer of gpjt/wwwad-bot-template
 
+**Handover complete, 18 December 2026.** The maintainer reviewed and
+addressed these suggestions in the [bot template through `528ee88`](https://github.com/gpjt/wwwad-bot-template/blob/528ee88e9a23fa6ce5b20d1212e32939a6fd22bbcfe451cbf59e362b6230e088/CHANGES.md).
+The notes below describe the original trial and are kept for reference.
+
 We took [the unmodified template](https://github.com/gpjt/bert-shortmeasure-bot/tree/797321af266c5cfd5770275644e79dea18f84410d6f7ab0bdc6c7b945454368a)
 through to a [working deployment](https://github.com/gpjt/bert-shortmeasure-bot/tree/32ca8fd0a9f7099bb86f3af783f525066a32646c099dc9653ae584c48208eee2)
 on 17 December 2026. Bert Shortmeasure serves customers at The Alchemist's
